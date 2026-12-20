@@ -5,7 +5,8 @@ on:
 
 env:
   project: openvt
-  
+  godot: 4.8
+
 jobs:
   fetch-godot:
     name: Fetch ayagami patched godot engine
@@ -15,12 +16,12 @@ jobs:
         id: cache
         uses: actions/cache@v6
         with:
-          key: godot
+          key: godot-${{ env.godot }}
           path: ./bin/godot
       - uses: dsaltares/fetch-gh-release-asset@master
         with:
           repo: 'AyagamiDev/ayagami-gd'
-          version: 'tags/godot'
+          version: 'tags/godot-${{ env.godot }}'
           regex: true
           file: 'godot.*'
           target: 'bin/godot/'
@@ -28,12 +29,12 @@ jobs:
         working-directory: bin/godot
         run: |
           touch _sc_
-          mkdir -p editor_data/export_templates/4.7.1.stable
+          mkdir -p editor_data/export_templates/${{ env.godot }}.stable
           for artifact in *.editor.*; do
             chmod +x $artifact
           done
 
-          mv godot.linuxbsd.template_release.x86_64 editor_data/export_templates/4.7.1.stable/linux_release.x86_64
+          mv godot.linuxbsd.template_release.x86_64 editor_data/export_templates/${{ env.godot }}.stable/linux_release.x86_64
 
   build-dependencies:
     name: Builds extensions for ${{ matrix.platform }}
@@ -121,11 +122,12 @@ jobs:
         id: godot-cache
         uses: actions/cache/restore@v6
         with:
-          key: godot
+          key: godot-${{ env.godot }}
           path: ./bin/godot
           enableCrossOsArchive: true
       - name: Generate Release
         run: |
+          ls -R bin
           mkdir -p bin/${{ matrix.platform }}
           GODOT_BIN=$(find bin -iname '*${{matrix.platform}}*editor*')
           $GODOT_BIN --headless --export-release "${{ matrix.platform }}" "bin/${{ matrix.platform }}/${{ matrix.output_name }}"
